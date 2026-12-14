@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Green Cloud Calculator</title>
+<meta name="claude:search" content="Green Cloud Calculator is a small cloud cost and carbon calculator. A person picks vCPU count, monthly hours and a provider (AWS, Azure, Google Cloud), then sees monthly energy, CO2 and price for ten cloud regions ranked from greenest to dirtiest. It has a built-in monitoring panel with request count, latency and errors. Mobile-first, green and paper tones. Similar to a cloud carbon footprint estimator.">
+<style>
+:root{--bg:#f2f5f1;--card:#fff;--ink:#14231b;--mute:#5b6b62;--line:#d9e1db;--moss:#2f6b4f;--moss-soft:#dcebe2;--warn:#b5651d;--warn-soft:#f6e6d3;--bar:#2f6b4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a14;--card:#16241c;--ink:#e7efe9;--mute:#9db0a4;--line:#26382d;--moss:#6fc79a;--moss-soft:#1d3a2b;--warn:#e0a060;--warn-soft:#3a2b18;--bar:#6fc79a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a14;--card:#16241c;--ink:#e7efe9;--mute:#9db0a4;--line:#26382d;--moss:#6fc79a;--moss-soft:#1d3a2b;--warn:#e0a060;--warn-soft:#3a2b18;--bar:#6fc79a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 28px/1.15 Georgia,"Times New Roman",serif;margin:8px 0 6px;letter-spacing:-.01em}
+h2{font:600 17px/1.3 Georgia,serif;margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:52ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+label:first-of-type{margin-top:0}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+output{font-variant-numeric:tabular-nums;color:var(--moss);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--moss);height:32px}
+select,button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px;width:100%}
+button.primary{background:var(--moss);color:#fff;border-color:var(--moss);font-weight:700;margin-top:16px;cursor:pointer;min-height:46px}
+:root[data-theme="dark"] button.primary{color:#0f1a14}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary{color:#0f1a14}}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--moss);outline-offset:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{width:auto;padding:6px 12px;font-size:13px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:var(--moss-soft);border-radius:10px;padding:10px}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mute)}
+.best{background:var(--moss-soft);border-radius:10px;padding:12px;margin-bottom:12px;font-size:15px}
+.reg{padding:10px 0;border-top:1px solid var(--line)}
+.reg:first-of-type{border-top:0}
+.reg .top{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.reg .top span:last-child{font-variant-numeric:tabular-nums;font-weight:700}
+.track{height:8px;background:var(--line);border-radius:4px;margin:6px 0 4px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--bar);border-radius:4px;transition:width .35s}
+.reg.high .track i{background:var(--warn)}
+.sub{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mon{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mon div{border:1px solid var(--line);border-radius:10px;padding:10px}
+.mon b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.mon span{font-size:12px;color:var(--mute)}
+pre{margin:12px 0 0;padding:10px;background:var(--bg);border-radius:10px;font:12px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;max-width:100%}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+@media (prefers-reduced-motion:reduce){.track i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Green Cloud Calculator</h1>
+<p class="lead">Virtual mashinangiz qaysi bulut mintaqasida ishlasa, oyiga qancha energiya, CO₂ va pul sarflaydi? Mintaqalarni solishtiring.</p>
+
+<section class="card" aria-label="Kiritish">
+  <label for="prov">Provayder</label>
+  <select id="prov">
+    <option value="gcp">Google Cloud (e2, $0,0168 / vCPU-soat)</option>
+    <option value="aws">AWS (t3, $0,0208 / vCPU-soat)</option>
+    <option value="azure">Azure (B-seriya, $0,0208 / vCPU-soat)</option>
+  </select>
+  <label for="cpu"><span class="row"><span>vCPU soni</span><output id="cpuO">2</output></span></label>
+  <input id="cpu" type="range" min="1" max="32" value="2">
+  <label for="hrs"><span class="row"><span>Oylik ishlash soati</span><output id="hrsO">730</output></span></label>
+  <input id="hrs" type="range" min="10" max="730" step="10" value="730">
+  <div class="chips" aria-label="Tez tanlash">
+    <button type="button" data-h="730">24/7 (730)</button>
+    <button type="button" data-h="176">Ish vaqti (176)</button>
+    <button type="button" data-h="40">Sinov (40)</button>
+  </div>
+  <label for="cur">Hozirgi mintaqa (taqqoslash uchun)</label>
+  <select id="cur"></select>
+  <button class="primary" id="go" type="button">Hisoblash</button>
+</section>
+
+<section class="card" id="res" aria-live="polite" hidden>
+  <h2>Natija</h2>
+  <div class="kpis">
+    <div class="kpi"><b id="kKwh">–</b><span>kWh / oy</span></div>
+    <div class="kpi"><b id="kCost">–</b><span>narx / oy</span></div>
+    <div class="kpi"><b id="kSave">–</b><span>CO₂ tejash</span></div>
+  </div>
+  <div class="best" id="best"></div>
+  <div id="list"></div>
+  <p class="note">Model: CO₂ = vCPU × 10 W × soat × PUE 1,1 × tarmoq intensivligi. Bu taxminiy baho, aniq o‘lchov emas.</p>
+</section>
+
+<section class="card" aria-label="Monitoring">
+  <h2>Monitoring paneli</h2>
+  <div class="mon">
+    <div><b id="mReq">0</b><span>so‘rovlar</span></div>
+    <div><b id="mLat">0 ms</b><span>o‘rtacha javob vaqti</span></div>
+    <div><b id="mErr">0</b><span>xatolar</span></div>
+  </div>
+  <pre id="log">POST /api/estimate → so‘rov kutilmoqda</pre>
+  <p class="note">API Cloudflare Workers (bulut) da ishlaydi. Ulanib bo‘lmasa, brauzerdagi zaxira hisob ishlaydi.</p>
+</section>
+
+<p class="note">Manba: Google Cloud mintaqa uglerod ma’lumoti (2025), ochiq narx ma’lumotlari (2026, dekabr). Narxlar mintaqaga qarab o‘zgaradi; rasmiy sahifada tekshiring. Mintaqa intensivligi barcha provayderlar uchun taqqoslash maqsadida ishlatiladi.</p>
+</main>
+<script>
+var REGIONS=[
+ {id:"northamerica-northeast1",name:"Monreal",g:11,cfe:97},
+ {id:"europe-north2",name:"Stokgolm",g:19,cfe:100},
+ {id:"europe-west9",name:"Parij",g:16,cfe:96},
+ {id:"europe-north1",name:"Finlyandiya",g:30,cfe:98},
+ {id:"us-west1",name:"Oregon",g:98,cfe:83},
+ {id:"us-east4",name:"Shimoliy Virjiniya",g:343,cfe:57},
+ {id:"asia-southeast1",name:"Singapur",g:366,cfe:5},
+ {id:"us-central1",name:"Ayova",g:432,cfe:88},
+ {id:"asia-northeast1",name:"Tokio",g:449,cfe:23},
+ {id:"asia-south1",name:"Mumbay",g:598,cfe:20}
+];
+var RATE={gcp:0.01675,aws:0.0208,azure:0.0208};
+var W_PER_VCPU=10,PUE=1.1;
+var stats={req:0,err:0,ms:0};
+var $=function(i){return document.getElementById(i)};
+
+/* API qatlami: POST /api/estimate bilan bir xil shartnoma */
+function estimate(body){
+  return new Promise(function(ok,fail){
+    setTimeout(function(){
+      var v=Number(body.vcpu),h=Number(body.hours);
+      if(!(v>=1&&v<=64&&h>=1&&h<=744&&RATE[body.provider])){fail(new Error("400 noto‘g‘ri kiritma"));return}
+      var kwh=v*W_PER_VCPU/1000*h*PUE;
+      var cost=v*h*RATE[body.provider];
+      var res=REGIONS.map(function(r){return{region:r.id,city:r.name,cfe:r.cfe,g:r.g,co2_kg:kwh*r.g/1000,cost_usd:cost}})
+        .sort(function(a,b){return a.co2_kg-b.co2_kg});
+      ok({kwh:kwh,cost_usd:cost,results:res,greenest:res[0].region});
+    },20+Math.random()*60);
+  });
+}
+
+var API="https://noisy-dust-2921.quvonchbeknazirbaev0.workers.dev";
+function remote(body){
+  var u=API+"/?vcpu="+encodeURIComponent(body.vcpu)+"&hours="+encodeURIComponent(body.hours);
+  return fetch(u).then(function(x){if(!x.ok)throw new Error(x.status);return x.json()});
+}
+function call(body){
+  var t=performance.now();
+  stats.req++;
+  return estimate(body).then(function(r){
+    return remote(body).then(function(a){return [r,"Cloudflare Workers"]},function(){return [r,"mahalliy zaxira"]});
+  }).then(function(p){
+    var d=performance.now()-t;stats.ms+=d;paint(d,"200 OK · "+p[1]);return p[0];
+  },function(e){
+    var d=performance.now()-t;stats.ms+=d;stats.err++;paint(d,e.message);throw e;
+  });
+}
+function paint(d,status){
+  $("mReq").textContent=stats.req;
+  $("mErr").textContent=stats.err;
+  $("mLat").textContent=Math.round(stats.ms/stats.req)+" ms";
+  $("log").textContent="POST /api/estimate → "+status+" ("+Math.round(d)+" ms)";
+  try{localStorage.setItem("gcc-stats",JSON.stringify(stats))}catch(e){}
+}
+function fmt(n,d){return n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/,/g," ").replace(".",",")}
+
+function render(r){
+  var cur=r.results.filter(function(x){return x.region===$("cur").value})[0]||r.results[r.results.length-1];
+  var best=r.results[0];
+  var save=cur.co2_kg>0?Math.round((1-best.co2_kg/cur.co2_kg)*100):0;
+  $("kKwh").textContent=fmt(r.kwh,1);
+  $("kCost").textContent="$"+fmt(r.cost_usd,2);
+  $("kSave").textContent=save+"%";
+  $("best").innerHTML="Eng toza mintaqa: <b>"+best.city+"</b> ("+best.region+"). "+cur.city+"dan shu yerga ko‘chirsangiz, oyiga <b>"+fmt(cur.co2_kg-best.co2_kg,2)+" kg</b> CO₂ kam chiqadi.";
+  var max=r.results[r.results.length-1].co2_kg||1;
+  $("list").innerHTML=r.results.map(function(x){
+    var w=Math.max(2,x.co2_kg/max*100);
+    return '<div class="reg'+(x.g>300?' high':'')+'"><div class="top"><span>'+x.city+'</span><span>'+fmt(x.co2_kg,2)+' kg CO₂</span></div><div class="track"><i style="width:'+w+'%"></i></div><div class="sub">'+x.region+' · '+x.g+' g/kWh · CFE '+x.cfe+'%</div></div>';
+  }).join("");
+  $("res").hidden=false;
+}
+
+function run(){
+  call({vcpu:$("cpu").value,hours:$("hrs").value,provider:$("prov").value}).then(render,function(){});
+}
+
+$("cur").innerHTML=REGIONS.map(function(r){return '<option value="'+r.id+'"'+(r.id==="us-central1"?" selected":"")+'>'+r.name+" ("+r.id+")</option>"}).join("");
+$("cpu").oninput=function(){$("cpuO").textContent=this.value};
+$("hrs").oninput=function(){$("hrsO").textContent=this.value};
+Array.prototype.forEach.call(document.querySelectorAll(".chips button"),function(b){
+  b.onclick=function(){$("hrs").value=b.dataset.h;$("hrsO").textContent=b.dataset.h;run()};
+});
+$("go").onclick=run;
+try{var s=JSON.parse(localStorage.getItem("gcc-stats")||"null");if(s&&typeof s.req==="number"){stats=s;paint(0,"oldingi seans")}}catch(e){}
+run();
+</script>
+</body>
+</html>
